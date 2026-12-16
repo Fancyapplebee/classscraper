@@ -2,7 +2,7 @@ name: Check Mt. SAC Classes
 
 on:
   schedule:
-    - cron: "*/30 * * * *"  # Runs every 30 minutes (UTC)
+    - cron: "*/10 * * * *"  # Runs every 30 minutes (UTC)
   workflow_dispatch:
 
 jobs:
