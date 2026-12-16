@@ -7,7 +7,7 @@ import requests
 WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "")
 TERM = "202640"  # Spring 2027
 TARGET_SUBJECT = "MATH"
-TARGET_COURSES = {"260", "285", "290"}
+TARGET_COURSES = {"260", "285", "290", "280"}
 EARLIEST_HOUR = 16  # 4:00 PM (1600 in 24-hour HHMM format)
 
 BASE_URL = "https://prodrg.mtsac.edu/StudentRegistrationSsb/ssb"
