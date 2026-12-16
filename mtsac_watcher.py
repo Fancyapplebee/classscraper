@@ -10,7 +10,7 @@ TARGET_SUBJECT = "MATH"
 TARGET_COURSES = {"260", "285", "290"}
 EARLIEST_HOUR = 16  # 4:00 PM (1600 in 24-hour HHMM format)
 
-BASE_URL = "https://clsrchprd.mtsac.edu/StudentRegistrationSsb/ssb"
+BASE_URL = "https://prodrg.mtsac.edu/StudentRegistrationSsb/ssb"
 
 
 def starts_after_cutoff(begin_time_hhmm: str | None) -> bool:
@@ -28,7 +28,8 @@ def fetch_open_evening_classes() -> list[dict]:
     session = requests.Session()
     session.headers.update({"User-Agent": "Mozilla/5.0 (compatible; CourseSeatNotifier/1.0)"})
 
-    # 1. Initialize an anonymous search session for Spring 2027 (202640)
+    # 1. Establish Banner 9 anonymous session cookie and select Spring 2027 (202640)
+    session.get(f"{BASE_URL}/term/termSelection?mode=search", timeout=20).raise_for_status()
     init_resp = session.post(
         f"{BASE_URL}/term/search?mode=search",
         data={"term": TERM},
