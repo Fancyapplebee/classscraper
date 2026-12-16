@@ -1,29 +1,24 @@
 import os
-import time
 from datetime import datetime
 import requests
 from bs4 import BeautifulSoup
 
 # --- CONFIGURATION ---
-WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "YOUR_DISCORD_WEBHOOK_URL_HERE")
+WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "")
 TERM = "202640"  # Spring 2027
 TARGET_SUBJECT = "MATH"
 TARGET_COURSES = {"260", "285", "290"}  # Linear Algebra, LinAlg+DiffEq, DiffEq
 EARLIEST_HOUR = 16  # 16 = 4:00 PM (24-hour format)
-CHECK_INTERVAL_SECONDS = 300  # 5 minutes (matches Mt. SAC's ~5 min refresh rate)
 
-# Public Mt. SAC Open Classes endpoint (no authentication required)
+# Public Mt. SAC Open Classes endpoint (lists classes with 2+ open seats, no login required)
 URL = f"https://prod8s.mtsac.edu/prod/pw_sigsched.p_oclsonly?term_in={TERM}&sub_in={TARGET_SUBJECT}"
-
-# Track (CRN, seats_available) so you don't get spammed every 5 mins for the same opening
-seen_openings = set()
 
 
 def starts_after_cutoff(start_time_str: str) -> bool:
     """Returns True if class starts at or after EARLIEST_HOUR (4:00 PM), or has no set time (Online)."""
     clean = start_time_str.strip()
     if not clean:
-        return True  # Include online/TBA sections just in case
+        return True
     try:
         dt = datetime.strptime(clean, "%I:%M %p")
         return dt.hour >= EARLIEST_HOUR
@@ -93,39 +88,24 @@ def send_discord_alert(openings: list[dict]):
 
     payload = {
         "content": "@everyone **Evening/After-4PM Math Opening Detected!**",
-        "embeds": embeds[:10],  # Discord max 10 embeds per message
+        "embeds": embeds[:10],
     }
     r = requests.post(WEBHOOK_URL, json=payload, timeout=15)
     r.raise_for_status()
 
 
 def main():
-    if "YOUR_DISCORD_WEBHOOK_URL" in WEBHOOK_URL:
-        raise RuntimeError("Set your DISCORD_WEBHOOK_URL before running.")
+    if not WEBHOOK_URL:
+        raise RuntimeError("DISCORD_WEBHOOK_URL environment variable is missing.")
 
-    print(f"[{datetime.now():%H:%M:%S}] Watching Mt. SAC {TARGET_SUBJECT} {sorted(TARGET_COURSES)} after {EARLIEST_HOUR}:00...")
+    print(f"[{datetime.now():%H:%M:%S}] Checking Mt. SAC {TARGET_SUBJECT} {sorted(TARGET_COURSES)} after {EARLIEST_HOUR}:00...")
+    openings = fetch_open_evening_classes()
 
-    while True:
-        try:
-            openings = fetch_open_evening_classes()
-            new_alerts = []
-
-            for item in openings:
-                state_key = (item["crn"], item["seats"])
-                if state_key not in seen_openings:
-                    seen_openings.add(state_key)
-                    new_alerts.append(item)
-
-            if new_alerts:
-                print(f"[{datetime.now():%H:%M:%S}] Found {len(new_alerts)} opening(s)! Firing Discord webhook...")
-                send_discord_alert(new_alerts)
-            else:
-                print(f"[{datetime.now():%H:%M:%S}] No new after-4PM openings.")
-
-        except Exception as exc:
-            print(f"[{datetime.now():%H:%M:%S}] Check failed: {exc}")
-
-        time.sleep(CHECK_INTERVAL_SECONDS)
+    if openings:
+        print(f"[{datetime.now():%H:%M:%S}] Found {len(openings)} opening(s)! Firing Discord webhook...")
+        send_discord_alert(openings)
+    else:
+        print(f"[{datetime.now():%H:%M:%S}] No after-4PM openings found.")
 
 
 if __name__ == "__main__":
