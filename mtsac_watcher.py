@@ -59,8 +59,8 @@ def fetch_open_evening_classes() -> list[dict]:
         if course_num not in TARGET_COURSES:
             continue
 
-        seats_avail = sec.get("seatsAvailable", 0)
-        wait_avail = sec.get("waitAvailable", 0)
+        seats_avail = sec.get("seatsAvailable") or 0
+        wait_avail = sec.get("waitAvailable") or 0
         if seats_avail <= 0 and wait_avail <= 0:
             continue
 
