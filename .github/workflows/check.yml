@@ -2,8 +2,13 @@ name: Check Mt. SAC Classes
 
 on:
   schedule:
-    - cron: "*/10 * * * *"  # Runs every 30 minutes (UTC)
+    - cron: "*/10 * * * *"  # Runs every 10 minutes (UTC)
   workflow_dispatch:
+    inputs:
+      test_mode:
+        description: "Send a test Discord alert (--test)"
+        type: boolean
+        default: false
 
 jobs:
   check:
@@ -15,8 +20,13 @@ jobs:
         with:
           python-version: "3.11"
 
-      - run: pip install requests beautifulsoup4
+      - run: pip install requests
 
       - env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-        run: python mtsac_watcher.py
+        run: |
+          if [ "${{ inputs.test_mode }}" = "true" ]; then
+            python mtsac_watcher.py --test
+          else
+            python mtsac_watcher.py
+          fi
